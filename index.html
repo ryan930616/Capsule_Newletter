@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주식 뉴스레터 구독</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: #adb5bd;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .subscribe-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .subscribe-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .subscribe-btn:active {
+            transform: translateY(0);
+        }
+
+        .subscribe-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+                margin: 10px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .form-group input,
+            .form-group select {
+                padding: 12px;
+                font-size: 16px;
+            }
+
+            .subscribe-btn {
+                padding: 15px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 주식 뉴스레터</h1>
+            <p>개인화된 주식 정보를 매일 받아보세요</p>
+        </div>
+
+        <form id="subscriptionForm">
+            <div class="form-group">
+                <label for="email">이메일 주소</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    placeholder="your@email.com" 
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="tickers">관심 주식 티커</label>
+                <input 
+                    type="text" 
+                    id="tickers" 
+                    placeholder="AAPL, GOOGL, TSLA" 
+                    required
+                >
+                <div class="help-text">쉼표(,)로 구분하여 입력하세요</div>
+            </div>
+
+            <div class="form-group">
+                <label for="hour">뉴스레터 수신 시간</label>
+                <select id="hour" required>
+                    <option value="">시간을 선택하세요</option>
+                    <option value="0">00:00 (자정)</option>
+                    <option value="1">01:00</option>
+                    <option value="2">02:00</option>
+                    <option value="3">03:00</option>
+                    <option value="4">04:00</option>
+                    <option value="5">05:00</option>
+                    <option value="6">06:00</option>
+                    <option value="7">07:00</option>
+                    <option value="8">08:00</option>
+                    <option value="9">09:00 (추천)</option>
+                    <option value="10">10:00</option>
+                    <option value="11">11:00</option>
+                    <option value="12">12:00 (정오)</option>
+                    <option value="13">13:00</option>
+                    <option value="14">14:00</option>
+                    <option value="15">15:00</option>
+                    <option value="16">16:00</option>
+                    <option value="17">17:00</option>
+                    <option value="18">18:00</option>
+                    <option value="19">19:00</option>
+                    <option value="20">20:00</option>
+                    <option value="21">21:00</option>
+                    <option value="22">22:00</option>
+                    <option value="23">23:00</option>
+                </select>
+            </div>
+
+            <button type="submit" class="subscribe-btn" id="subscribeBtn">
+                구독하기
+            </button>
+        </form>
+
+        <div id="message" class="message"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('subscriptionForm');
+        const subscribeBtn = document.getElementById('subscribeBtn');
+        const messageDiv = document.getElementById('message');
+
+        // 웹훅 URL - 실제 Make.com 웹훅 URL로 교체하세요
+        const WEBHOOK_URL = 'https://hook.eu2.make.com/pmrf5l8tvv2srfgbsr0wzgyejojpbwbd';
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            // 3초 후 메시지 숨기기
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        function setLoading(isLoading) {
+            if (isLoading) {
+                subscribeBtn.disabled = true;
+                subscribeBtn.innerHTML = '<span class="loading"></span>전송 중...';
+            } else {
+                subscribeBtn.disabled = false;
+                subscribeBtn.innerHTML = '구독하기';
+            }
+        }
+
+        function validateEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+
+        function validateTickers(tickersString) {
+            if (!tickersString.trim()) return false;
+            
+            const tickers = tickersString.split(',').map(t => t.trim().toUpperCase()).filter(t => t);
+            
+            // 각 티커가 유효한 형식인지 확인 (1-5자의 영문자)
+            const tickerRegex = /^[A-Z]{1,5}$/;
+            return tickers.length > 0 && tickers.every(ticker => tickerRegex.test(ticker));
+        }
+
+        async function sendSubscription(email, tickers, deliveryHour) {
+            try {
+                // 실제 웹훅 URL이 설정되지 않은 경우 시뮬레이션
+                if (WEBHOOK_URL.includes('YOUR_WEBHOOK_URL_HERE')) {
+                    console.log('📧 구독 데이터 (시뮬레이션):', {
+                        email: email,
+                        tickers: tickers,
+                        delivery_hour: deliveryHour
+                    });
+                    
+                    // 시뮬레이션 지연
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    
+                    showMessage('✅ 구독이 완료되었습니다! (테스트 모드)', 'success');
+                    form.reset();
+                    return;
+                }
+
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        tickers: tickers,
+                        delivery_hour: deliveryHour
+                    })
+                });
+
+                if (response.ok) {
+                    showMessage('✅ 구독이 완료되었습니다!', 'success');
+                    form.reset();
+                } else {
+                    throw new Error(`서버 오류: ${response.status}`);
+                }
+            } catch (error) {
+                console.error('구독 오류:', error);
+                showMessage(`⚠️ 전송 실패: ${error.message}`, 'error');
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value.trim();
+            const tickersInput = document.getElementById('tickers').value.trim();
+            const hourValue = document.getElementById('hour').value;
+
+            // 입력 검증
+            if (!email) {
+                showMessage('이메일을 입력해주세요.', 'error');
+                return;
+            }
+
+            if (!validateEmail(email)) {
+                showMessage('올바른 이메일 형식을 입력해주세요.', 'error');
+                return;
+            }
+
+            if (!tickersInput) {
+                showMessage('관심 주식 티커를 입력해주세요.', 'error');
+                return;
+            }
+
+            if (!validateTickers(tickersInput)) {
+                showMessage('올바른 티커 형식을 입력해주세요. (예: AAPL, GOOGL)', 'error');
+                return;
+            }
+
+            if (!hourValue || hourValue === '') {
+                showMessage('뉴스레터 수신 시간을 선택해주세요.', 'error');
+                return;
+            }
+
+            // 티커 배열 생성
+            const tickers = tickersInput.split(',').map(t => t.trim().toUpperCase()).filter(t => t);
+            const deliveryHour = parseInt(hourValue);
+
+            if (isNaN(deliveryHour) || deliveryHour < 0 || deliveryHour > 23) {
+                showMessage('올바른 시간을 선택해주세요.', 'error');
+                return;
+            }
+
+            // 전송
+            setLoading(true);
+            await sendSubscription(email, tickers, deliveryHour);
+            setLoading(false);
+        });
+
+        // 실시간 입력 검증
+        document.getElementById('email').addEventListener('blur', (e) => {
+            const email = e.target.value.trim();
+            if (email && !validateEmail(email)) {
+                e.target.style.borderColor = '#dc3545';
+            } else {
+                e.target.style.borderColor = '#e1e5e9';
+            }
+        });
+
+        document.getElementById('tickers').addEventListener('blur', (e) => {
+            const tickers = e.target.value.trim();
+            if (tickers && !validateTickers(tickers)) {
+                e.target.style.borderColor = '#dc3545';
+            } else {
+                e.target.style.borderColor = '#e1e5e9';
+            }
+        });
+
+        // 티커 입력 시 자동 대문자 변환
+        document.getElementById('tickers').addEventListener('input', (e) => {
+            e.target.value = e.target.value.toUpperCase();
+        });
+    </script>
+</body>
+</html>
