@@ -207,14 +207,14 @@
             </div>
 
             <div class="form-group">
-                <label for="tickers">관심 주식 티커</label>
+                <label for="tickers">관심 종목 선택</label>
                 <input 
                     type="text" 
                     id="tickers" 
-                    placeholder="AAPL, GOOGL, TSLA" 
+                    placeholder="예: 애플, 테슬라, 삼성전자" 
                     required
                 >
-                <div class="help-text">쉼표(,)로 구분하여 입력하세요</div>
+                <div class="help-text">자유롭게 입력하세요</div>
             </div>
 
             <div class="form-group">
@@ -291,13 +291,8 @@
         }
 
         function validateTickers(tickersString) {
-            if (!tickersString.trim()) return false;
-            
-            const tickers = tickersString.split(',').map(t => t.trim().toUpperCase()).filter(t => t);
-            
-            // 각 티커가 유효한 형식인지 확인 (1-5자의 영문자)
-            const tickerRegex = /^[A-Z]{1,5}$/;
-            return tickers.length > 0 && tickers.every(ticker => tickerRegex.test(ticker));
+            // 자유 형식 텍스트로 변경 - 비어있지만 않으면 OK
+            return tickersString.trim().length > 0;
         }
 
         async function sendSubscription(email, tickers, deliveryHour) {
@@ -361,12 +356,12 @@
             }
 
             if (!tickersInput) {
-                showMessage('관심 주식 티커를 입력해주세요.', 'error');
+                showMessage('관심 종목을 입력해주세요.', 'error');
                 return;
             }
 
             if (!validateTickers(tickersInput)) {
-                showMessage('올바른 티커 형식을 입력해주세요. (예: AAPL, GOOGL)', 'error');
+                showMessage('관심 종목을 입력해주세요.', 'error');
                 return;
             }
 
@@ -375,8 +370,8 @@
                 return;
             }
 
-            // 티커 배열 생성
-            const tickers = tickersInput.split(',').map(t => t.trim().toUpperCase()).filter(t => t);
+            // 자유 텍스트를 그대로 전송 (배열 형태로)
+            const tickers = [tickersInput.trim()];
             const deliveryHour = parseInt(hourValue);
 
             if (isNaN(deliveryHour) || deliveryHour < 0 || deliveryHour > 23) {
@@ -398,20 +393,6 @@
             } else {
                 e.target.style.borderColor = '#e1e5e9';
             }
-        });
-
-        document.getElementById('tickers').addEventListener('blur', (e) => {
-            const tickers = e.target.value.trim();
-            if (tickers && !validateTickers(tickers)) {
-                e.target.style.borderColor = '#dc3545';
-            } else {
-                e.target.style.borderColor = '#e1e5e9';
-            }
-        });
-
-        // 티커 입력 시 자동 대문자 변환
-        document.getElementById('tickers').addEventListener('input', (e) => {
-            e.target.value = e.target.value.toUpperCase();
         });
     </script>
 </body>
